@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resume Maker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@7.8.2/build/index.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b0b0b;--p:#141414;--c:#1a1a1a;--l:#2c2c2c;--ink:#ececec;--m:#8c8c8c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 18px;background:var(--p);border-bottom:1px solid var(--l)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:.02em}
+.logo b{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#fff;color:#000}
+.logo svg{width:16px;height:16px}
+button{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;border-radius:8px;border:1px solid var(--l);background:var(--c);color:var(--ink);padding:7px 12px}
+button:hover{border-color:#666}
+button.on,button.pri{background:#fff;color:#000;border-color:#fff}
+button.pri{font-weight:600}button:disabled{opacity:.55;cursor:wait}
+.acts,.seg{display:flex;gap:8px}
+.mt{display:none}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(360px,40%) 1fr}
+#form{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--p);border-right:1px solid var(--l)}
+#right{display:flex;flex-direction:column;min-height:0;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--l);background:var(--bg)}
+.grp{display:flex;align-items:center;gap:8px}.grp>span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--m)}
+.seg button{padding:6px 10px;font-size:13px}
+.step{display:flex;align-items:center;gap:6px}.step output{min-width:48px;text-align:center}.step button{padding:6px 8px}
+.szs{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.szs .it{display:flex;align-items:center;gap:6px}.szs em{font-style:normal;font-size:12px;color:var(--m)}.szs .step{gap:3px}.szs .step output{min-width:30px;font-size:13px}.szs .step button{padding:4px 6px}.rst{font-size:12px;padding:4px 9px}
+#pv{flex:1;overflow:auto;padding:18px}
+.card{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:14px}
+.card h2{margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--m);display:flex;align-items:center;gap:8px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--m)}
+input,textarea{font:inherit;color:var(--ink);background:#0f0f0f;border:1px solid var(--l);border-radius:8px;padding:8px 10px;width:100%}
+input:focus,textarea:focus{outline:1px solid #fff;outline-offset:-1px}
+textarea{resize:vertical;min-height:62px}
+.ent{border:1px solid var(--l);border-radius:10px;padding:10px;margin-bottom:10px;background:#141414}
+.ent .del{margin:0 0 8px auto;font-size:12px;padding:3px 8px}
+.add{width:100%;border-style:dashed}
+#wrap{margin:0 auto}#scale{transform-origin:top left;width:793.7px}
+.pg{position:relative;width:595.28pt;height:841.89pt;background:#fff;margin-bottom:14px;overflow:hidden;box-shadow:0 2px 18px rgba(0,0,0,.6)}
+.pg span{position:absolute;white-space:pre;color:#000;line-height:1}
+.pg i{position:absolute;height:.75pt;background:#000}
+@media(max-width:860px){main{grid-template-columns:1fr}.mt{display:flex}body.v-edit #right,body.v-pv #form{display:none}.acts{width:100%}.acts button{flex:1}#form{border-right:0}}
+</style>
+</head>
+<body class="v-edit">
+<header>
+ <div class="logo"><b><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg></b>Resume Maker</div>
+ <div class="seg mt"><button id="bE" class="on">Edit</button><button id="bP">Preview</button></div>
+ <div class="acts"><button class="pri" id="dPdf"></button><button class="pri" id="dDoc"></button></div>
+</header>
+<main>
+ <div id="form"></div>
+ <div id="right">
+  <div class="bar">
+   <div class="grp"><span>Template</span><div class="seg" id="tpls"></div></div>
+   <div class="grp"><span>Font</span><div class="seg" id="fonts"></div></div>
+   <div class="grp"><span>Size</span><div class="szs" id="szs"></div></div>
+   <div class="grp"><span id="pc"></span></div>
+  </div>
+  <div id="pv"><div id="wrap"><div id="scale"></div></div></div>
+ </div>
+</main>
+<script>
+const IC={dl:'<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/>',file:'<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',text:'<path d="M4 6h16M4 12h16M4 18h10"/>',job:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/>',cap:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>',code:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+t1:'<path d="M9 5h6M4 10h16M4 14h16M4 18h11"/>',t2:'<path d="M4 5h9M4 9h16M4 13h16M4 17h10"/>',t3:'<path d="M4 5h6M14 5h6M4 10h16M4 14h16M4 18h16"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
+const FONTS=[{id:'arial',n:'Arial',pdf:'helvetica',css:'Arial,Helvetica,sans-serif',dx:'Arial',k:1},{id:'times',n:'Times New Roman',pdf:'times',css:'"Times New Roman",Times,serif',dx:'Times New Roman',k:1.12},{id:'calibri',n:'Calibri',pdf:'helvetica',css:'Calibri,Carlito,Arial,sans-serif',dx:'Calibri',k:1}];
+const TP=[{id:'classic',n:'Classic',i:'t1',c:1,hr:1,gap:10,eg:4,lh:1.25,mg:44},{id:'modern',n:'Modern',i:'t2',c:0,nr:1,ac:1,cs:1,gap:13,eg:6,lh:1.3,mg:46},{id:'compact',n:'Compact',i:'t3',c:0,hr:1,inl:1,gap:6,eg:2,lh:1.15,mg:30}];
+const SZ0={name:24,det:10.5,head:11,body:10.5},SZC=[['name','Name',16,40,1],['det','Contact',8,14,.5],['head','Headings',9,16,.5],['body','Text',9,13,.5]];
+let tp=TP[0],fo=FONTS[0],SZ={...SZ0},pages=[];
+const D={name:'Arun Kumar',title:'Software Engineer',email:'arun@email.com',phone:'+91 98765 43210',loc:'Chennai, India',link:'linkedin.com/in/arunkumar',
+summary:'Motivated engineer with hands-on project experience, eager to build reliable products and grow with a collaborative team.',
+skills:'Python, JavaScript, SQL, Git, Docker, Communication',certs:'AWS Cloud Practitioner\nHackerRank Problem Solving (Basic)',
+exp:[{a:'Software Intern',b:'ABC Technologies',c:'Jan 2026 – Jun 2026',d:'Built REST APIs used by 3 internal teams\nReduced page load time by 30%'}],
+edu:[{a:'B.Tech – Computer Science',b:'XYZ Institute of Technology',c:'2023 – 2027',d:'CGPA: 8.5 / 10'}],
+proj:[{a:'Task Tracker App',b:'React, Node.js',c:'2025',d:'Full-stack task manager with login and reminders'}]};
+const S=[['name','Full name'],['title','Job title'],['email','Email'],['phone','Phone'],['loc','Location'],['link','LinkedIn / Portfolio']];
+const L={exp:{t:'Experience',i:'job',f:['Job title','Company','Dates','Responsibilities (one per line)']},edu:{t:'Education',i:'cap',f:['Degree / Course','College / School','Years','Score / Details']},proj:{t:'Projects',i:'code',f:['Project name','Tech stack','Link / Year','Description (one per line)']}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lines=s=>String(s||'').split('\n').map(x=>x.replace(/^\s*[•\-*]\s*/,'').trim()).filter(Boolean);
+const list=k=>D[k].filter(e=>e.a||e.b||e.c||e.d);
+const csv=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+const fld=(at,l,v,ta,cl)=>`<label class="${cl||''}">${l}${ta?`<textarea ${at} rows="3">${esc(v)}</textarea>`:`<input ${at} value="${esc(v)}">`}</label>`;
+
+function buildForm(){
+ let h=`<div class="card"><h2>${ic('user')}Personal details</h2><div class="g">${S.map(([k,l])=>fld(`data-k="${k}"`,l,D[k])).join('')}</div></div>`;
+ h+=`<div class="card"><h2>${ic('text')}Summary</h2>${fld('data-k="summary"','Professional summary',D.summary,1)}</div>`;
+ for(const k of ['exp','edu','proj'])
+  h+=`<div class="card"><h2>${ic(L[k].i)}${L[k].t}</h2>${D[k].map((e,i)=>`<div class="ent"><div style="display:flex"><button class="del" data-del="${k}" data-i="${i}">${ic('trash')}Remove</button></div><div class="g">${['a','b','c','d'].map((f,j)=>fld(`data-l="${k}" data-i="${i}" data-f="${f}"`,L[k].f[j],e[f],j==3,j==3?'full':'')).join('')}</div></div>`).join('')}<button class="add" data-add="${k}">${ic('plus')}Add ${L[k].t.toLowerCase()}</button></div>`;
+ h+=`<div class="card"><h2>${ic('star')}Skills &amp; certifications</h2><div class="g">${fld('data-k="skills"','Skills (comma separated)',D.skills,1,'full')}${fld('data-k="certs"','Certifications / Achievements (one per line)',D.certs,1,'full')}</div></div>`;
+ $('#form').innerHTML=h;
+}
+
+/* layout engine: one source for preview and PDF (pt units, A4) */
+const {jsPDF}=window.jspdf,MX=new jsPDF({unit:'pt',format:'a4'}),W=595.28,H=841.89;
+function layout(){
+ const MG=tp.mg,UW=W-2*MG,f=fo.pdf,b=SZ.body,k=fo.k,lh=s=>s*tp.lh;let y=MG;pages=[[]];
+ const put=o=>pages[pages.length-1].push(o);
+ const need=h=>{if(y+h>H-MG){pages.push([]);y=MG}};
+ const wrap=(s,st,z,w)=>{MX.setFont(f,st);MX.setFontSize(z);return MX.splitTextToSize(s,w)};
+ const tw=(s,st,z)=>{MX.setFont(f,st);MX.setFontSize(z);return MX.getTextWidth(s)};
+ const tx=(s,x,st,z,al,cs)=>put({k:'t',s,x,y,st,z,al:al||'l',cs:cs||0});
+ const ln=(st,z,fn)=>{need(lh(z));y+=lh(z);fn()};
+ const row=(a,c)=>{const dw=c?tw(c,'normal',b)+14:0,ls=wrap(a,'bold',b,UW-dw);
+  ls.forEach((l,i)=>ln('bold',b,()=>{tx(l,MG,'bold',b);if(i==0&&c)tx(c,W-MG,'normal',b,'r')}))};
+ /* entry heading: title + org + date. Compact puts org on the same line when it fits */
+ const ent=(a,o,c)=>{
+  if(tp.inl&&o){const wa=tw(a,'bold',b),wo=tw('  |  '+o,'normal',b),dw=c?tw(c,'normal',b)+14:0;
+   if(wa+wo+dw<=UW){ln('bold',b,()=>{tx(a,MG,'bold',b);tx('  |  '+o,MG+wa,'normal',b);if(c)tx(c,W-MG,'normal',b,'r')});return}}
+  row(a,c);if(o)wrap(o,'italic',b,UW).forEach(l=>ln('',b,()=>tx(l,MG,'italic',b)))};
+ const par=(s,st,x0)=>wrap(s,st||'normal',b,UW-(x0||0)).forEach(l=>ln('normal',b,()=>tx(l,MG+(x0||0),st||'normal',b)));
+ const buls=a=>a.forEach(s=>wrap(s,'normal',b,UW-14).forEach((l,i)=>ln('normal',b,()=>{if(!i)tx('•',MG+3,'normal',b);tx(l,MG+14,'normal',b)})));
+ const rule=(x1,x2,w)=>put({k:'l',x1,x2,y,w});
+ const hz=SZ.head*k;
+ const head=t=>{need(lh(hz)+lh(b)*2+tp.gap);y+=tp.gap;ln('bold',hz,()=>tx(t.toUpperCase(),MG,'bold',hz,'l',tp.cs));
+  if(tp.hr){y+=3;rule(MG,W-MG,.75)}else if(tp.ac){y+=6;rule(MG,MG+28,1.6)}y+=3};
+ const gap=n=>{y+=n};
+ /* header */
+ const al=tp.c?'c':'l',hx=tp.c?W/2:MG,nz=SZ.name*k,tz=(SZ.det+1.5)*k,dz=SZ.det;
+ wrap(D.name,'bold',nz,UW).forEach(l=>ln('bold',nz,()=>tx(l,hx,'bold',nz,al)));
+ const ct=[D.email,D.phone,D.loc,D.link].filter(Boolean).join('  |  ');
+ if(tp.inl){const one=[D.title,ct].filter(Boolean).join('  |  ');
+  if(one)wrap(one,'normal',dz,UW).forEach(l=>ln('normal',dz,()=>tx(l,hx,'normal',dz,al)))}
+ else{
+  if(D.title)wrap(D.title,'normal',tz,UW).forEach(l=>ln('normal',tz,()=>tx(l,hx,'normal',tz,al)));
+  if(ct)wrap(ct,'normal',dz,UW).forEach(l=>ln('normal',dz,()=>tx(l,hx,'normal',dz,al)))}
+ if(tp.nr){y+=6;rule(MG,W-MG,1.6)}
+ if(D.summary.trim()){head('Summary');par(D.summary)}
+ const ex=list('exp'),ed=list('edu'),pr=list('proj'),sk=csv(D.skills),ce=lines(D.certs);
+ if(ex.length){head('Experience');ex.forEach(e=>{ent(e.a,e.b,e.c);buls(lines(e.d));gap(tp.eg)})}
+ if(ed.length){head('Education');ed.forEach(e=>{ent(e.a,e.b,e.c);if(e.d)par(e.d);gap(tp.eg)})}
+ if(pr.length){head('Projects');pr.forEach(e=>{row(e.a+(e.b?'  |  '+e.b:''),e.c);buls(lines(e.d));gap(tp.eg)})}
+ if(sk.length){head('Skills');par(sk.join(', '))}
+ if(ce.length){head('Certifications');buls(ce)}
+}
+function draw(){
+ layout();
+ $('#scale').innerHTML=pages.map(p=>`<div class="pg">${p.map(o=>{
+  if(o.k=='l')return `<i style="left:${o.x1}pt;top:${o.y}pt;width:${o.x2-o.x1}pt;height:${o.w}pt"></i>`;
+  const pos=o.al=='r'?`right:${W-o.x}pt`:o.al=='c'?`left:${o.x}pt;transform:translateX(-50%)`:`left:${o.x}pt`;
+  return `<span style="${pos};top:${o.y-o.z*.85}pt;font:${o.st=='italic'?'italic ':''}${o.st=='bold'?700:400} ${o.z}pt/${o.z}pt ${fo.css};${o.cs?'letter-spacing:'+o.cs+'pt':''}">${esc(o.s)}</span>`}).join('')}</div>`).join('');
+ $('#pc').textContent=pages.length+(pages.length>1?' pages':' page');fit();
+}
+function fit(){
+ const s=Math.min(1,($('#pv').clientWidth-36)/793.7)||1,sc=$('#scale');
+ sc.style.transform=`scale(${s})`;$('#wrap').style.width=793.7*s+'px';$('#wrap').style.height=sc.offsetHeight*s+'px';
+}
+function ctrls(){
+ $('#tpls').innerHTML=TP.map(t=>`<button data-t="${t.id}" class="${t===tp?'on':''}">${ic(t.i)}${t.n}</button>`).join('');
+ $('#fonts').innerHTML=FONTS.map(t=>`<button data-f="${t.id}" class="${t===fo?'on':''}" style="font-family:${t.css}">${t.n}</button>`).join('');
+ $('#szs').innerHTML=SZC.map(([k,l])=>`<div class="it"><em>${l}</em><div class="step"><button data-s="${k}" data-d="-1" title="Smaller">${ic('minus')}</button><output>${SZ[k]}</output><button data-s="${k}" data-d="1" title="Larger">${ic('plus')}</button></div></div>`).join('')+`<button class="rst" data-s="reset">Reset</button>`;
+}
+$('#dPdf').innerHTML=ic('dl')+'PDF';$('#dDoc').innerHTML=ic('file')+'DOCX';
+$('#form').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.k)D[d.k]=t.value;else if(d.l)D[d.l][+d.i][d.f]=t.value;draw()});
+$('#form').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset||{};
+ if(d.add){D[d.add].push({a:'',b:'',c:'',d:''});buildForm();draw()}
+ if(d.del){D[d.del].splice(+d.i,1);buildForm();draw()}});
+$('#tpls').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(t){tp=TP.find(x=>x.id==t);ctrls();draw()}};
+$('#fonts').onclick=e=>{const t=e.target.closest('button')?.dataset.f;if(t){fo=FONTS.find(x=>x.id==t);ctrls();draw()}};
+$('#szs').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d||!d.s)return;
+ if(d.s=='reset')SZ={...SZ0};else{const c=SZC.find(x=>x[0]==d.s);SZ[d.s]=Math.min(c[3],Math.max(c[2],SZ[d.s]+ +d.d*c[4]))}ctrls();draw()};
+$('#bE').onclick=()=>{document.body.className='v-edit';$('#bE').classList.add('on');$('#bP').classList.remove('on')};
+$('#bP').onclick=()=>{document.body.className='v-pv';$('#bP').classList.add('on');$('#bE').classList.remove('on');fit()};
+window.addEventListener('resize',fit);
+
+async function save(name,blob){
+ let dl=null;try{dl=window.claude?await claude.use('downloads'):null}catch(e){}
+ if(dl){try{await dl.save({filename:name,data:blob})}catch(e){if(e&&e.code!=='declined')alert('Download failed: '+(e.message||e.code))}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+const fname=x=>(D.name||'resume').trim().replace(/\s+/g,'_')+'_Resume.'+x;
+async function busy(btn,fn){const o=btn.innerHTML;btn.disabled=true;btn.textContent='Preparing…';try{await fn()}catch(e){alert('Something went wrong: '+(e.message||e))}btn.disabled=false;btn.innerHTML=o}
+
+$('#dPdf').onclick=e=>busy(e.currentTarget,async()=>{
+ layout();const d=new jsPDF({unit:'pt',format:'a4'});
+ pages.forEach((p,i)=>{if(i)d.addPage();p.forEach(o=>{
+  if(o.k=='l'){d.setLineWidth(o.w);d.line(o.x1,o.y,o.x2,o.y)}
+  else{d.setFont(fo.pdf,o.st);d.setFontSize(o.z);d.text(o.s,o.x,o.y,{align:o.al=='r'?'right':o.al=='c'?'center':'left',charSpace:o.cs||0})}})});
+ await save(fname('pdf'),d.output('blob'));
+});
+$('#dDoc').onclick=e=>busy(e.currentTarget,async()=>{
+ const {Document,Packer,Paragraph,TextRun,AlignmentType,BorderStyle,TabStopType,Tab}=docx,K=[],hp=z=>Math.round(z*2),k=fo.k,B=hp(SZ.body);
+ const al=tp.c?AlignmentType.CENTER:AlignmentType.LEFT,tw=Math.round((W-2*tp.mg)*20),line=Math.round(tp.lh/1.15*240);
+ K.push(new Paragraph({alignment:al,spacing:{line},children:[new TextRun({text:D.name,bold:true,size:hp(SZ.name*k)})]}));
+ const ct=[D.email,D.phone,D.loc,D.link].filter(Boolean).join('  |  ');
+ const hb=tp.nr?{bottom:{style:BorderStyle.SINGLE,size:12,color:'000000',space:4}}:undefined;
+ if(tp.inl){const one=[D.title,ct].filter(Boolean).join('  |  ');
+  if(one)K.push(new Paragraph({alignment:al,spacing:{line,after:60},border:hb,children:[new TextRun({text:one,size:hp(SZ.det)})]}))}
+ else{
+  if(D.title)K.push(new Paragraph({alignment:al,spacing:{line},children:[new TextRun({text:D.title,size:hp((SZ.det+1.5)*k)})]}));
+  if(ct)K.push(new Paragraph({alignment:al,spacing:{line,after:80},border:hb,children:[new TextRun({text:ct,size:hp(SZ.det)})]}))}
+ const head=t=>K.push(new Paragraph({spacing:{line,before:Math.round(tp.gap*20),after:70},keepNext:true,border:tp.hr?{bottom:{style:BorderStyle.SINGLE,size:6,color:'000000',space:1}}:undefined,children:[new TextRun({text:t.toUpperCase(),bold:true,size:hp(SZ.head*k),characterSpacing:tp.cs?Math.round(tp.cs*20):undefined})]}));
+ const row=(a,c,sub)=>{const inl=tp.inl&&sub;
+  K.push(new Paragraph({spacing:{line,before:Math.round((tp.eg+1)*20)},keepNext:true,tabStops:[{type:TabStopType.RIGHT,position:tw}],children:[new TextRun({text:a,bold:true}),...(inl?[new TextRun({text:'  |  '+sub})]:[]),new TextRun({children:[new Tab(),c||'']})]}));
+  if(sub&&!inl)K.push(new Paragraph({spacing:{line},children:[new TextRun({text:sub,italics:true})]}))};
+ const bl=a=>a.forEach(x=>K.push(new Paragraph({spacing:{line},bullet:{level:0},children:[new TextRun(x)]})));
+ const p=t=>K.push(new Paragraph({spacing:{line},children:[new TextRun(t)]}));
+ if(D.summary.trim()){head('Summary');p(D.summary)}
+ const ex=list('exp'),ed=list('edu'),pr=list('proj'),sk=csv(D.skills),ce=lines(D.certs);
+ if(ex.length){head('Experience');ex.forEach(x=>{row(x.a,x.c,x.b);bl(lines(x.d))})}
+ if(ed.length){head('Education');ed.forEach(x=>{row(x.a,x.c,x.b);if(x.d)p(x.d)})}
+ if(pr.length){head('Projects');pr.forEach(x=>{row(x.a+(x.b?'  |  '+x.b:''),x.c);bl(lines(x.d))})}
+ if(sk.length){head('Skills');p(sk.join(', '))}
+ if(ce.length){head('Certifications');bl(ce)}
+ const m=Math.round(tp.mg*20);
+ const doc=new Document({styles:{default:{document:{run:{font:fo.dx,size:B,color:'000000'}}}},sections:[{properties:{page:{margin:{top:m,bottom:m,left:m,right:m}}},children:K}]});
+ await save(fname('docx'),await Packer.toBlob(doc));
+});
+buildForm();ctrls();draw();
+</script>
+</body>
+</html>
