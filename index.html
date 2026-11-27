@@ -715,6 +715,44 @@ body.page-cl .cl-float-dock{display:flex}
 @keyframes spPop{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes spLoad{from{width:0%}to{width:100%}}
 
+
+/* Comprehensive Mobile Optimization (<=900px & <=600px) */
+@media(max-width:900px){
+  header{height:auto;min-height:50px;padding:8px 12px;gap:8px;flex-wrap:wrap}
+  .hdr-l{width:100%;justify-content:flex-start;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .hdr-l::-webkit-scrollbar{display:none}
+  .logo-txt span:first-child{font-size:13.5px}
+  .mt{order:2}
+  .hdr-r{order:3;margin-left:auto}
+  .float-top{width:calc(100% - 20px);justify-content:space-between}
+  .float-top .seg button{padding:5px 9px;font-size:12px}
+  #atsPage,#clPage{padding:16px 12px 96px}
+  .ats-head h1{font-size:18px}
+  .cl-pv-box{padding:10px}
+}
+@media(max-width:600px){
+  .g{grid-template-columns:1fr;gap:10px}
+  input,textarea,.ats-jd{font-size:16px} /* Prevents iOS Safari auto-zoom on focus */
+  .sec-nav{padding:8px 10px}
+  #form{padding:10px 10px 92px;gap:10px}
+  .card-hd{padding:11px 12px}
+  .card-bd{padding:2px 12px 12px}
+  .float-dock,.ats-float-dock,.cl-float-dock{
+    right:auto;left:50%;transform:translateX(-50%);
+    bottom:max(12px,env(safe-area-inset-bottom,12px));
+    max-width:calc(100vw - 20px);
+    padding:5px 6px;gap:6px;
+  }
+  .float-dock button,.ats-float-dock button,.cl-float-dock button{
+    padding:7px 11px;font-size:12px;
+  }
+  #selBar{max-width:calc(100vw - 16px);padding:4px 7px;gap:5px}
+  #selBar .sel-name{max-width:95px;font-size:11px}
+  .score-board{padding:16px;gap:14px;text-align:center}
+  .score-stats{justify-content:center}
+  .ats-pop{padding:18px}
+}
+
 </style>
 </head>
 <body class="v-edit">
@@ -1457,6 +1495,19 @@ function selectPids(pids){
   updateSelBar();
 }
 
+$('#scale').addEventListener('click',e=>{
+  const sel=window.getSelection();
+  if(sel&&!sel.isCollapsed&&sel.rangeCount>0){
+    const range=sel.getRangeAt(0);
+    const hit=[];
+    $$('#scale span[data-pid]').forEach(sp=>{
+      if(range.intersectsNode(sp)&&sp.dataset.pid)hit.push(sp.dataset.pid);
+    });
+    if(hit.length){selectPids(hit);return}
+  }
+  const sp=e.target.closest('span[data-pid]');
+  if(sp&&sp.dataset.pid){selectPids([sp.dataset.pid])}
+});
 $('#scale').addEventListener('mouseup',e=>{
   const sel=window.getSelection();
   if(sel&&!sel.isCollapsed&&sel.rangeCount>0){
@@ -1763,7 +1814,8 @@ function syncClFields(){
 function fitCl(){
   const box=$('#clPvBox'),sc=$('#clScale'),wr=$('#clWrap');
   if(!box||!sc||!wr||!document.body.classList.contains('page-cl'))return;
-  const s=Math.min(1,(box.clientWidth-32)/793.7)||1;
+  const pad=window.innerWidth<=600?20:32;
+  const s=Math.min(1,(box.clientWidth-pad)/793.7)||1;
   sc.style.transform=`scale(${s})`;
   wr.style.width=793.7*s+'px';
   wr.style.height=sc.offsetHeight*s+'px';
