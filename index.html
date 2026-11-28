@@ -1651,11 +1651,14 @@ $('#dPdf').onclick=e=>busy(e.currentTarget,async()=>{
   layout();
   const d=new window.jspdf.jsPDF({unit:'pt',format:'a4'});
   pages.forEach((p,i)=>{if(i)d.addPage();p.forEach(o=>{
-    if(o.k=='l'){d.setLineWidth(o.w);d.line(o.x1,o.y,o.x2,o.y)}
+    if(o.k=='l'){d.setDrawColor(o.col||'#000000');d.setLineWidth(o.w);d.line(o.x1,o.y,o.x2,o.y)}
     else if(o.k=='img'){try{d.addImage(o.src,'JPEG',o.x,o.y,o.w,o.h)}catch(err){}}
     else{
+      d.setTextColor(o.col||'#000000');
       d.setFont(fo.pdf,o.st);d.setFontSize(o.z);
-      d.text(o.s,o.x,o.y,{align:o.al=='r'?'right':o.al=='c'?'center':'left',charSpace:o.cs||0});
+      const opts={align:o.al=='r'?'right':o.al=='c'?'center':'left'};
+      if(o.cs)opts.charSpace=o.cs;
+      d.text(o.s,o.x,o.y,opts);
       if(o.links)o.links.forEach(lk=>d.link(lk.x,o.y-o.z*0.85,lk.w,o.z*1.1,{url:lk.url}));
     }
   })});
@@ -1666,13 +1669,14 @@ $('#dDoc').onclick=e=>busy(e.currentTarget,async()=>{
   if(typeof docx==='undefined'){toast('DOCX library not loaded yet');return}
   layout();
   const sc=fitOne?fitScale:1;
-  const {Document,Packer,Paragraph,TextRun,ExternalHyperlink,AlignmentType,BorderStyle,TabStopType,Tab}=docx,K=[],hp=z=>Math.round(z*2),k=fo.k;
+  const {Document,Packer,Paragraph,TextRun,ExternalHyperlink,ImageRun,Table,TableRow,TableCell,WidthType,AlignmentType,BorderStyle,TabStopType,Tab}=docx,K=[],hp=z=>Math.round(z*2),k=fo.k;
   const gSz=(pid,def)=>hp((customSz[pid]!==undefined?customSz[pid]:def)*sc);
   const B=hp(BASE_SZ.body*k*sc);
-  const al=tp.c?AlignmentType.CENTER:AlignmentType.LEFT,tw=Math.round((W-2*tp.mg*sc)*20),lhRate=1+(tp.lh-1)*(0.65+0.35*sc),line=Math.round(lhRate*240);
+  const hasPh=!!(D.showPhoto&&D.photo);
+  const al=(tp.c&&!hasPh)?AlignmentType.CENTER:AlignmentType.LEFT;
+  const tw=Math.round((W-2*tp.mg*sc)*20);
+  const lhRate=1+(tp.lh-1)*(0.65+0.35*sc),line=Math.round(lhRate*240);
   const mkLink=(text,url,sz)=>new ExternalHyperlink({link:url,children:[new TextRun({text,size:sz,color:'111111',underline:{type:'single'}})]});
-
-  K.push(new Paragraph({alignment:al,spacing:{line},children:[new TextRun({text:D.name,bold:true,size:gSz('hdr.name',BASE_SZ.name*k)})]}));
 
   const contactRuns=(sz,prefix)=>{
     const items=[];
@@ -1690,34 +1694,60 @@ $('#dDoc').onclick=e=>busy(e.currentTarget,async()=>{
   };
 
   const hb=tp.nr?{bottom:{style:BorderStyle.SINGLE,size:12,color:'000000',space:4}}:undefined;
+  const hdrParas=[];
+  hdrParas.push(new Paragraph({alignment:al,spacing:{line},children:[new TextRun({text:D.name,bold:true,size:gSz('hdr.name',BASE_SZ.name*k)})]}));
   if(tp.inl){
     const detRuns=contactRuns(gSz('hdr.det',BASE_SZ.det*k),D.title.trim());
-    if(detRuns.length)K.push(new Paragraph({alignment:al,spacing:{line,after:60},border:{bottom:{style:BorderStyle.SINGLE,size:6,color:'000000',space:4}},children:detRuns}));
+    if(detRuns.length)hdrParas.push(new Paragraph({alignment:al,spacing:{line,after:60},border:hasPh?undefined:{bottom:{style:BorderStyle.SINGLE,size:6,color:'000000',space:4}},children:detRuns}));
   }else{
-    if(D.title)K.push(new Paragraph({alignment:al,spacing:{line},children:[new TextRun({text:D.title,size:gSz('hdr.title',(BASE_SZ.det+1.5)*k)})]}));
+    if(D.title)hdrParas.push(new Paragraph({alignment:al,spacing:{line},children:[new TextRun({text:D.title,size:gSz('hdr.title',(BASE_SZ.det+1.5)*k)})]}));
     const detRuns=contactRuns(gSz('hdr.det',BASE_SZ.det*k),'');
-    if(detRuns.length)K.push(new Paragraph({alignment:al,spacing:{line,after:80},border:hb,children:detRuns}));
+    if(detRuns.length)hdrParas.push(new Paragraph({alignment:al,spacing:{line,after:80},border:hasPh?undefined:hb,children:detRuns}));
   }
-  const head=(t,pid)=>K.push(new Paragraph({spacing:{line,before:Math.round(tp.gap*sc*20),after:Math.round(70*sc)},keepNext:true,border:tp.hr?{bottom:{style:BorderStyle.SINGLE,size:6,color:'000000',space:1}}:undefined,children:[new TextRun({text:t.toUpperCase(),bold:true,size:gSz(pid,BASE_SZ.head*k),characterSpacing:tp.cs?Math.round(tp.cs*20):undefined})]}));
+
+  if(hasPh){
+    try{
+      const b64=D.photo.split(',')[1];
+      const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+      const phPx=Math.round((tp.inl?46:54)*sc*1.333);
+      const noBdr={top:{style:BorderStyle.NONE},bottom:{style:BorderStyle.NONE},left:{style:BorderStyle.NONE},right:{style:BorderStyle.NONE}};
+      K.push(new Table({
+        width:{size:tw,type:WidthType.DXA},
+        borders:{...noBdr,insideHorizontal:{style:BorderStyle.NONE},insideVertical:{style:BorderStyle.NONE}},
+        rows:[new TableRow({children:[
+          new TableCell({width:{size:tw-Math.round((tp.inl?60:68)*sc*20),type:WidthType.DXA},borders:noBdr,children:hdrParas}),
+          new TableCell({width:{size:Math.round((tp.inl?60:68)*sc*20),type:WidthType.DXA},borders:noBdr,children:[new Paragraph({alignment:AlignmentType.RIGHT,children:[new ImageRun({data:bin,transformation:{width:phPx,height:phPx}})]})]})
+        ]})]
+      }));
+      if(tp.inl||tp.nr)K.push(new Paragraph({spacing:{line:100,after:40},border:{bottom:{style:BorderStyle.SINGLE,size:tp.nr?12:6,color:'000000',space:2}},children:[]}));
+    }catch(err){hdrParas.forEach(pr=>K.push(pr))}
+  }else{
+    hdrParas.forEach(pr=>K.push(pr));
+  }
+
+  const head=(t,pid)=>{
+    const bdr=(tp.hr||tp.ac)?{bottom:{style:BorderStyle.SINGLE,size:tp.ac?10:6,color:'000000',space:2}}:undefined;
+    K.push(new Paragraph({spacing:{line,before:Math.round(tp.gap*sc*20),after:Math.round(60*sc)},keepNext:true,border:bdr,children:[new TextRun({text:t.toUpperCase(),bold:true,size:gSz(pid,BASE_SZ.head*k),characterSpacing:tp.cs?Math.round(tp.cs*20):undefined})]}));
+  };
   const row=(a,c,sub,pidA,pidC,pidO,cUrl)=>{
     const inl=tp.inl&&sub;
     const cSz=gSz(pidC,BASE_SZ.body*0.95*k);
-    const rightRun=cUrl&&c?new ExternalHyperlink({link:cUrl,children:[new TextRun({text:c,size:cSz,color:'111111',underline:{type:'single'}})]}):new TextRun({text:c||'',size:cSz});
+    const rightRun=cUrl&&c?new ExternalHyperlink({link:cUrl,children:[new TextRun({text:c,size:cSz,color:'111111',underline:{type:'single'}})]}):new TextRun({text:c||'',size:cSz,color:'333333'});
     K.push(new Paragraph({
-      spacing:{line,before:Math.round((tp.eg*sc+1)*20)},
+      spacing:{line,before:Math.round(tp.eg*sc*20),after:0},
       keepNext:true,
       tabStops:[{type:TabStopType.RIGHT,position:tw}],
       children:[
         new TextRun({text:a,bold:true,size:gSz(pidA,BASE_SZ.body*k)}),
-        ...(inl?[new TextRun({text:'  |  '+sub,size:gSz(pidO,BASE_SZ.body*0.97*k)})]:[]),
+        ...(inl?[new TextRun({text:'  |  '+sub,size:gSz(pidO,BASE_SZ.body*0.97*k),color:'222222'})]:[]),
         new TextRun({size:cSz,children:[new Tab()]}),
         rightRun
       ]
     }));
-    if(sub&&!inl)K.push(new Paragraph({spacing:{line},children:[new TextRun({text:sub,italics:true,size:gSz(pidO,BASE_SZ.body*0.97*k)})]}));
+    if(sub&&!inl)K.push(new Paragraph({spacing:{line,after:0},children:[new TextRun({text:sub,italics:true,size:gSz(pidO,BASE_SZ.body*0.97*k),color:'222222'})]}));
   };
-  const bl=(a,pidBase)=>a.forEach((x,bi)=>K.push(new Paragraph({spacing:{line,after:Math.round(25*sc)},bullet:{level:0},children:[new TextRun({text:x,size:gSz(`${pidBase}.b.${bi}`,BASE_SZ.body*k)})]})));
-  const p=(t,pid)=>K.push(new Paragraph({spacing:{line,after:Math.round(35*sc)},children:[new TextRun({text:t,size:gSz(pid,BASE_SZ.body*k)})]}));
+  const bl=(a,pidBase)=>a.forEach((x,bi)=>K.push(new Paragraph({spacing:{line,after:0},bullet:{level:0},children:[new TextRun({text:x,size:gSz(`${pidBase}.b.${bi}`,BASE_SZ.body*k)})]})));
+  const p=(t,pid)=>K.push(new Paragraph({spacing:{line,after:0},children:[new TextRun({text:t,size:gSz(pid,BASE_SZ.body*k)})]}));
 
   if(D.summary.trim()){head('Summary','sec.summary.h');p(D.summary,'sec.summary.b')}
   const ex=list('exp'),ed=list('edu'),pr=list('proj'),sk=csv(D.skills),ce=lines(D.certs);
@@ -1727,7 +1757,7 @@ $('#dDoc').onclick=e=>busy(e.currentTarget,async()=>{
   if(sk.length){head('Skills','sec.skills.h');p(sk.join(', '),'sec.skills.b')}
   if(ce.length){head('Certifications','sec.certs.h');bl(ce,'sec.certs')}
   const m=Math.round(tp.mg*sc*20);
-  const doc=new Document({styles:{default:{document:{run:{font:fo.dx,size:B,color:'000000'}}}},sections:[{properties:{page:{margin:{top:m,bottom:m,left:m,right:m}}},children:K}]});
+  const doc=new Document({styles:{default:{document:{run:{font:fo.dx,size:B,color:'000000'}}}},sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:m,bottom:m,left:m,right:m}}},children:K}]});
   await save(fname('docx'),await Packer.toBlob(doc));
 });
 
@@ -1858,7 +1888,7 @@ $('#clPdf').onclick=e=>busy(e.currentTarget,async()=>{
   if(D.cl.role){d.text('Re: '+D.cl.role,MG,y);y+=20}
   d.setFontSize(11.5);
   (D.cl.body||'').split('\n').forEach(para=>{
-    if(!para.trim()){y+=12;return}
+    if(!para.trim()){y+=17.8;return}
     d.splitTextToSize(para,UW).forEach(line=>{
       if(y>H-MG){d.addPage();y=MG}
       d.text(line,MG,y);y+=17.8;
@@ -1872,14 +1902,14 @@ $('#clDoc').onclick=e=>busy(e.currentTarget,async()=>{
   const ct=[D.email,D.phone,D.loc,D.link].filter(Boolean).join('  |  ');
   const m=1080; // 54pt in twips
   const K=[
-    new Paragraph({spacing:{line:300},children:[new TextRun({text:D.name,bold:true,size:44})]}),
-    new Paragraph({spacing:{line:300,after:220},border:{bottom:{style:BorderStyle.SINGLE,size:10,color:'000000',space:8}},children:[new TextRun({text:ct,size:21})]}),
-    ...(D.cl.date?[new Paragraph({spacing:{line:320},children:[new TextRun({text:D.cl.date,size:22})]})]:[]),
-    ...(D.cl.comp?[new Paragraph({spacing:{line:320},children:[new TextRun({text:D.cl.comp,size:22})]})]:[]),
+    new Paragraph({spacing:{line:288,after:0},children:[new TextRun({text:D.name,bold:true,size:44})]}),
+    new Paragraph({spacing:{line:312,after:220},border:{bottom:{style:BorderStyle.SINGLE,size:10,color:'000000',space:8}},children:[new TextRun({text:ct,size:21})]}),
+    ...(D.cl.date?[new Paragraph({spacing:{line:320,after:0},children:[new TextRun({text:D.cl.date,size:22})]})]:[]),
+    ...(D.cl.comp?[new Paragraph({spacing:{line:320,after:0},children:[new TextRun({text:D.cl.comp,size:22})]})]:[]),
     ...(D.cl.role?[new Paragraph({spacing:{line:320,after:200},children:[new TextRun({text:'Re: '+D.cl.role,size:22})]})]:[]),
-    ...(D.cl.body||'').split('\n').map(line=>new Paragraph({spacing:{line:372,after:100},children:[new TextRun({text:line,size:23})]}))
+    ...(D.cl.body||'').split('\n').map(line=>new Paragraph({spacing:{line:372,after:0},children:[new TextRun({text:line,size:23})]}))
   ];
-  const doc=new Document({styles:{default:{document:{run:{font:'Times New Roman',color:'000000'}}}},sections:[{properties:{page:{margin:{top:m,bottom:m,left:m,right:m}}},children:K}]});
+  const doc=new Document({styles:{default:{document:{run:{font:'Times New Roman',color:'000000'}}}},sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:m,bottom:m,left:m,right:m}}},children:K}]});
   await save((D.name||'Cover').trim().replace(/\s+/g,'_')+'_Cover_Letter.docx',await Packer.toBlob(doc));
 });
 
