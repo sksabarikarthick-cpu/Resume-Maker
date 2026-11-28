@@ -1281,7 +1281,7 @@ function layoutPass(sc){
   const need=h=>{if(y+h>H-MG){pages.push([]);y=MG}};
   const wrap=(s,st,z,w)=>{if(mx){mx.setFont(f,st);mx.setFontSize(z);return mx.splitTextToSize(s,w)}return wrapFallback(s,st,z,w)};
   const tw=(s,st,z)=>{if(mx){mx.setFont(f,st);mx.setFontSize(z);return mx.getTextWidth(s)}return twFallback(s,st,z)};
-  const tx=(s,x,st,z,al,cs,pid,lbl,col,links)=>put({k:'t',s,x,y,st,z,al:al||'l',cs:cs||0,pid,lbl,col:col||'#000000',links:links||null});
+  const tx=(s,x,st,z,al,cs,pid,lbl,col,links,isBul)=>put({k:'t',s,x,y,st,z,al:al||'l',cs:cs||0,pid,lbl,col:col||'#000000',links:links||null,isBul:!!isBul});
   const ln=(st,z,fn)=>{need(lh(z));y+=lh(z);fn()};
 
   const row=(a,c,pidA,lblA,pidC,lblC,cUrl)=>{
@@ -1323,7 +1323,7 @@ function layoutPass(sc){
     const pid=`${pidBase}.b.${bi}`,lbl=`${lblBase} Bullet`;
     const z=gSz(pid,defB,lbl);
     wrap(s,'normal',z,UW-14).forEach((l,i)=>ln('normal',z,()=>{
-      if(!i)tx(tp.bul||'•',MG+3,'normal',z,'l',0,pid,lbl);
+      if(!i)tx(tp.bul||'•',MG+3,'normal',z,'l',0,pid,lbl,'#000000',null,true);
       tx(l,MG+14,'normal',z,'l',0,pid,lbl,'#111111');
     }));
   });
@@ -1653,12 +1653,15 @@ $('#dPdf').onclick=e=>busy(e.currentTarget,async()=>{
   pages.forEach((p,i)=>{if(i)d.addPage();p.forEach(o=>{
     if(o.k=='l'){d.setDrawColor(o.col||'#000000');d.setLineWidth(o.w);d.line(o.x1,o.y,o.x2,o.y)}
     else if(o.k=='img'){try{d.addImage(o.src,'JPEG',o.x,o.y,o.w,o.h)}catch(err){}}
+    else if(o.isBul){
+      d.setFillColor(o.col||'#000000');
+      if(tp.bul==='▪'){const sz=Math.max(2.2,o.z*0.24);d.rect(o.x+1,o.y-o.z*0.42,sz,sz,'F')}
+      else{d.circle(o.x+2.2,o.y-o.z*0.31,Math.max(1.2,o.z*0.135),'F')}
+    }
     else{
       d.setTextColor(o.col||'#000000');
       d.setFont(fo.pdf,o.st);d.setFontSize(o.z);
-      const opts={align:o.al=='r'?'right':o.al=='c'?'center':'left'};
-      if(o.cs)opts.charSpace=o.cs;
-      d.text(o.s,o.x,o.y,opts);
+      d.text(o.s,o.x,o.y,{align:o.al=='r'?'right':o.al=='c'?'center':'left',charSpace:o.cs||0});
       if(o.links)o.links.forEach(lk=>d.link(lk.x,o.y-o.z*0.85,lk.w,o.z*1.1,{url:lk.url}));
     }
   })});
@@ -1670,12 +1673,13 @@ $('#dDoc').onclick=e=>busy(e.currentTarget,async()=>{
   layout();
   const sc=fitOne?fitScale:1;
   const {Document,Packer,Paragraph,TextRun,ExternalHyperlink,ImageRun,Table,TableRow,TableCell,WidthType,AlignmentType,BorderStyle,TabStopType,Tab}=docx,K=[],hp=z=>Math.round(z*2),k=fo.k;
-  const gSz=(pid,def)=>hp((customSz[pid]!==undefined?customSz[pid]:def)*sc);
-  const B=hp(BASE_SZ.body*k*sc);
+  const gSz=(pid,def)=>hp((customSz[pid]!==undefined?customSz[pid]:def)*dSc);
+  const B=hp(BASE_SZ.body*k*dSc);
   const hasPh=!!(D.showPhoto&&D.photo);
   const al=(tp.c&&!hasPh)?AlignmentType.CENTER:AlignmentType.LEFT;
   const tw=Math.round((W-2*tp.mg*sc)*20);
-  const lhRate=1+(tp.lh-1)*(0.65+0.35*sc),line=Math.round(lhRate*240);
+  const dSc=fitOne?Math.min(sc,sc*0.95):sc;
+  const lhRate=1+(tp.lh-1)*(0.65+0.35*dSc),line=Math.round(lhRate*212);
   const mkLink=(text,url,sz)=>new ExternalHyperlink({link:url,children:[new TextRun({text,size:sz,color:'111111',underline:{type:'single'}})]});
 
   const contactRuns=(sz,prefix)=>{
@@ -1746,7 +1750,7 @@ $('#dDoc').onclick=e=>busy(e.currentTarget,async()=>{
     }));
     if(sub&&!inl)K.push(new Paragraph({spacing:{line,after:0},children:[new TextRun({text:sub,italics:true,size:gSz(pidO,BASE_SZ.body*0.97*k),color:'222222'})]}));
   };
-  const bl=(a,pidBase)=>a.forEach((x,bi)=>K.push(new Paragraph({spacing:{line,after:0},bullet:{level:0},children:[new TextRun({text:x,size:gSz(`${pidBase}.b.${bi}`,BASE_SZ.body*k)})]})));
+  const bl=(a,pidBase)=>a.forEach((x,bi)=>K.push(new Paragraph({spacing:{line,after:0},indent:{left:Math.round(280*dSc),hanging:Math.round(180*dSc)},children:[new TextRun({text:(tp.bul||'•')+'  ',size:gSz(`${pidBase}.b.${bi}`,BASE_SZ.body*k)}),new TextRun({text:x,size:gSz(`${pidBase}.b.${bi}`,BASE_SZ.body*k)})]})));
   const p=(t,pid)=>K.push(new Paragraph({spacing:{line,after:0},children:[new TextRun({text:t,size:gSz(pid,BASE_SZ.body*k)})]}));
 
   if(D.summary.trim()){head('Summary','sec.summary.h');p(D.summary,'sec.summary.b')}
